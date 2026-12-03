@@ -31,11 +31,11 @@ const applyAtoms = (level: number, atoms: SparseAtom[]): MengerPuzzleState => {
   return state;
 };
 
-test('the three recursive solvers are registered as complete standard-system solvers (so the Lab lists them)', () => {
+test('the three recursive solvers are registered as complete solvers (so the Lab lists them)', () => {
   for (const level of [2, 3, 4]) {
     const algorithm = getAlgorithm(`level${level}-recursive-fractal`);
     assert.ok(algorithm, `level${level}-recursive-fractal is registered`);
-    assert.deepEqual(algorithm.completeIn, ['standard']);
+    assert.deepEqual(algorithm.completeIn, ['standard', 'inner-square']);
     assert.deepEqual(algorithm.levelsSupported, [level]);
   }
   assert.ok(listAlgorithms().filter((a) => a.id.endsWith('-recursive-fractal')).length === 3);

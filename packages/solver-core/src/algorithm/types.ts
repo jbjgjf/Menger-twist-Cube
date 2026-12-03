@@ -68,6 +68,8 @@ export interface SolverRecursionLevel {
   macroMoves: number;
   orientationMoves: number;
   ms: Record<string, number>;
+  /** Move system of this level's own moves (macro levels are always standard). */
+  moveSystem?: 'standard' | 'inner-square';
 }
 
 export interface SolverRunResult {

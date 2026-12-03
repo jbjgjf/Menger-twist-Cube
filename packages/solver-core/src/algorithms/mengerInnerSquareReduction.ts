@@ -2,14 +2,19 @@ import type { Cubie } from '@menger/engine';
 import { actionOver,fullAction,inverseWord,rotMul,type SparseAtom,type SparseGroup } from './mengerSparseGroup';
 import { rawReplay,sparseStateOf,type SparsePuzzleState } from './mengerCertifiedReduction';
 import { MengerAbelianSignature,expandWord } from './mengerAbelianSignature';
-import { MengerPairTransport } from './mengerPairTransport';
+import { greedyThreeCycles,MengerPairTransport } from './mengerPairTransport';
 import { FactoredTwisterTransport,FactoredCycleTransport } from './mengerFactoredTransport';
 export interface InnerSquareData { tools:Array<{orbit:number;oldOrbit:number;word:readonly string[]}>;pairTwisters:Array<{orbit:number;kind:string;word:readonly string[]}>; oldTools:Array<{orbit:number;word:readonly string[]}> }
 const signatureCache=new WeakMap<SparseGroup,MengerAbelianSignature>();
 export const getInnerSignature=(group:SparseGroup):MengerAbelianSignature=>{let s=signatureCache.get(group);if(!s){s=new MengerAbelianSignature(group);signatureCache.set(group,s);}return s;};
 
 export function reduceInnerSquareState(group:SparseGroup,old:SparseGroup,data:InnerSquareData,cubies:Cubie[],progress?:(message:string)=>void){
- const original=sparseStateOf(group,cubies);let state:SparsePuzzleState={pieceAt:original.pieceAt.slice(),siteOf:original.siteOf.slice(),rotation:original.rotation.slice()};
+ return reduceInnerSquareSparse(group,old,data,sparseStateOf(group,cubies),progress);
+}
+/** Same reduction on a sparse state. Orbits whose cells are all home are skipped,
+ * so the work is proportional to the misplaced cells plus signature normalization. */
+export function reduceInnerSquareSparse(group:SparseGroup,old:SparseGroup,data:InnerSquareData,original:SparsePuzzleState,progress?:(message:string)=>void,options:{scored?:boolean}={}){
+ let state:SparsePuzzleState={pieceAt:original.pieceAt.slice(),siteOf:original.siteOf.slice(),rotation:original.rotation.slice()};
  const sig=getInnerSignature(group);const emitted:SparseAtom[]=[];let placements=0,setupNodes=0;
  const resolve=(ids:readonly string[])=>ids.map(id=>{const a=group.atomById.get(id);if(!a)throw new Error(`Unknown certified atom ${id}`);return a;});
  const append=(word:Iterable<SparseAtom>)=>{for(const a of word){const prev=emitted.at(-1);if(prev?.refId===a.refId&&prev.kind===a.kind){emitted.pop();const angle=((prev.angle+a.angle)%360+360)%360;if(angle){const atom=group.atomById.get(`${a.kind==='frame'?'f':'e'}:${a.refId}:${angle===270?-90:angle}`);if(!atom)throw new Error('Missing merged legal atom');emitted.push(atom);}}else emitted.push(a);}};
@@ -21,6 +26,7 @@ export function reduceInnerSquareState(group:SparseGroup,old:SparseGroup,data:In
  const norm4=[...expandWord(group,sig.normalization(state))];raw(norm4);
  const norm3=[...expandWord(group,sig.normalization3(state))];raw(norm3);
  if(sig.signatureOfState(state).four.size||sig.signatureOfState(state).three.size)throw new Error('Joint normalization failed');
+ const signatureAtoms=emitted.length;
  progress?.(`Normalized joint signatures in ${emitted.length} atoms`);
  for(let oi=0;oi<group.orbits.length;oi++){
   const sites=group.orbits[oi]!;if(sites.every(s=>state.siteOf[s]===s))continue;
@@ -36,6 +42,10 @@ export function reduceInnerSquareState(group:SparseGroup,old:SparseGroup,data:In
    const actual=actionOver(word,cycle);if(cycle.some((s,i)=>actual.get(s)?.[0]!==cycle[(i+1)%3]))throw new Error('Three-cycle placement mismatch');
    net(word,cycle);placements++;
   };
+  // Optional scored greedy placement (recursive fractal residual); dense-table orbits only.
+  if(options.scored&&transport instanceof MengerPairTransport)greedyThreeCycles(transport,sites,s=>state.pieceAt[s]!,(word,cycle)=>{
+   const actual=actionOver(word,cycle);if(cycle.some((s,i)=>actual.get(s)?.[0]!==cycle[(i+1)%3]))throw new Error('Three-cycle placement mismatch');
+   net(word,cycle);placements++;},place);
   while(true){const seen=new Set<number>(),cycles:number[][]=[];
    for(const site of sites){if(seen.has(site)||state.pieceAt[site]===site)continue;const cycle:number[]=[];let s=site;do{seen.add(s);cycle.push(s);s=state.pieceAt[s]!;}while(s!==site);cycles.push(cycle);}
    if(!cycles.length)break;const long=cycles.find(c=>c.length>=3);
@@ -45,6 +55,7 @@ export function reduceInnerSquareState(group:SparseGroup,old:SparseGroup,data:In
   if(oi%20===0||sites.length>1000)progress?.(`Placed orbit ${oi}/${group.orbits.length}, size ${sites.length}, ${emitted.length} atoms`);
  }
  if(state.siteOf.some((s,p)=>s!==p))throw new Error('Position completion failed');
+ const positionAtoms=emitted.length;
  const pairCache=new Map<string,MengerPairTransport|FactoredTwisterTransport>();
  const pairWord=(oi:number,pair:number[],kind:string)=>{
   const record=data.pairTwisters.find(t=>t.orbit===oi&&t.kind===kind);if(!record)throw new Error(`Missing ${kind} pair orbit ${oi}`);
@@ -82,5 +93,6 @@ export function reduceInnerSquareState(group:SparseGroup,old:SparseGroup,data:In
  if(state.rotation.some(r=>r)||state.siteOf.some((s,p)=>s!==p))throw new Error('Residual state is not solved');
  const replay=rawReplay(group,original,emitted,progress);
  if(replay.state.rotation.some(r=>r)||replay.state.siteOf.some((s,p)=>s!==p))throw new Error('Independent expanded replay failed');
- return {atoms:emitted,placements,setupNodes,selectedEntries:replay.selectedEntries};
+ return {atoms:emitted,placements,setupNodes,selectedEntries:replay.selectedEntries,
+  phases:{signature:signatureAtoms,cycles:positionAtoms-signatureAtoms,orientation:emitted.length-positionAtoms}};
 }

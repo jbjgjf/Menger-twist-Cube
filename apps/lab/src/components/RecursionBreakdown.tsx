@@ -35,11 +35,13 @@ export default function RecursionBreakdown({ result }: Props) {
       <div className="space-y-3">
         {levels.map((r) => {
           const keptPct = (100 * r.keptCells) / r.cells;
+          const inner = r.moveSystem === 'inner-square';
           return (
             <div key={r.level} className="rounded border border-slate-700 bg-slate-950/50 p-2 text-xs">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-semibold text-slate-100">
                   Level {r.level} · {fmt(r.cells)} cells in {fmt(r.blocks)} leaf blocks
+                  {inner && <span className="ml-2 rounded bg-fuchsia-900/60 px-1.5 py-0.5 text-[10px] font-normal text-fuchsia-200">inner-square</span>}
                 </p>
                 <p className="font-mono text-[11px] text-slate-400">{fmt(ownMoves(r))} own moves · {fmt(r.macroMoves)} macro moves from Level {r.level - 1}</p>
               </div>
@@ -56,10 +58,16 @@ export default function RecursionBreakdown({ result }: Props) {
               </p>
               <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[11px] text-slate-400 sm:grid-cols-4">
                 <div><dt className="text-slate-500">peeling</dt><dd className="text-slate-200">{fmt(r.peeledMoves)}</dd></div>
-                <div><dt className="text-slate-500">parity</dt><dd className="text-slate-200">{fmt(r.parityMoves)}</dd></div>
+                <div><dt className="text-slate-500">{inner ? 'signature' : 'parity'}</dt><dd className="text-slate-200">{fmt(r.parityMoves)}</dd></div>
                 <div><dt className="text-slate-500">3-cycles</dt><dd className="text-slate-200">{fmt(r.threeCycles)} ({fmt(r.tearMoves)} moves)</dd></div>
                 <div><dt className="text-slate-500">orientation</dt><dd className="text-slate-200">{fmt(r.orientationMoves)}</dd></div>
               </dl>
+              {inner && (
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Rings turn one layer, so they always tear blocks: the block arrangement is solved first as a standard
+                  Level {r.level - 1} puzzle, then only the remaining cells go through the certified inner-square reduction.
+                </p>
+              )}
               {(r.repairs.parity + r.repairs.twist + r.repairs.flip) > 0 && (
                 <p className="mt-1 text-[11px] text-slate-500">
                   Block placement adjusted to stay reachable: {r.repairs.parity} parity swaps, {r.repairs.twist} twist, {r.repairs.flip} flip.

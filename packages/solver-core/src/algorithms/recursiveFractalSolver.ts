@@ -11,12 +11,16 @@ import { progressForCubies, stateKey } from './level1State';
 import { level4SliceReductionAlgorithm, primeLevel4StateLegality } from './level4SliceReductionSolver';
 import { blockGeometry } from './mengerBlockRestoration';
 import { rawReplay, sparseStateOf, type SparsePuzzleState } from './mengerCertifiedReduction';
-import { MengerPairTransport } from './mengerPairTransport';
+import { greedyThreeCycles, MengerPairTransport } from './mengerPairTransport';
 import {
   actionOver, getCachedSparseGroup, inverseWord, orientationFrames, parityBasis, parityVector,
   ROT_ID, rotInv, rotMul, type OrbitFrame, type SparseAtom, type SparseGroup,
 } from './mengerSparseGroup';
 import { recursiveFractalPrimitives, type PrimitiveLibrary } from './recursiveFractalTools';
+import { reduceInnerSquareSparse, type InnerSquareData } from './mengerInnerSquareReduction';
+import { level3InnerSquareCertifiedAlgorithm, level4InnerSquareCertifiedAlgorithm, primeExpandedLegality } from './innerSquareCertifiedSolver';
+import { innerSquareCosetOf } from './level2InnerSquareCosetSolver';
+import innerSquareToolData from './innerSquareTools.json';
 
 /**
  * Recursive fractal reduction.
@@ -46,6 +50,8 @@ import { recursiveFractalPrimitives, type PrimitiveLibrary } from './recursiveFr
  */
 
 const ROTATIONS = allBlockRotations.map((r) => r.matrix);
+/** Appends without spreading: Level 3-4 words exceed the engine's argument limit. */
+const pushAll = <T>(out: T[], items: readonly T[]): void => { for (const item of items) out.push(item); };
 const key = (p: readonly number[]): string => p.join(',');
 
 /** The 20 offsets of a Level 1 shape inside its 3x3x3 block, and rotation matches between them. */
@@ -363,30 +369,6 @@ const lookupAtom = (group: SparseGroup, move: SolverMove): SparseAtom => {
   return atom;
 };
 
-/**
- * Every pure 3-cycle the pair transport can produce on the directed edge
- * a -> b: one per stored alternative third site. Same tables and words as
- * `MengerPairTransport.cycleForEdge`, but all alternatives are exposed so the
- * caller can score them; the word is built only for the winner.
- */
-const transportOptions = (group: SparseGroup, transport: MengerPairTransport, a: number, b: number) => {
-  const x = transport.local.get(a); const y = transport.local.get(b);
-  if (x === undefined || y === undefined || x === y) throw new Error('Pair is outside its orbit or repeats a site');
-  let k = x * transport.m + y;
-  const root = transport.rootOf[k]!;
-  const setup: SparseAtom[] = [];
-  while (transport.next[k] !== -1) {
-    if (transport.next[k] === -2) throw new Error('Pair table has an unreachable entry');
-    setup.push(transport.alphabet[transport.generator[k]!]!); k = transport.next[k]!;
-  }
-  const inverse = inverseWord(group, setup);
-  return transport.alternatives.get(root)!.map((r) => {
-    let third = transport.sites[r.support[2]!]!;
-    for (const atom of inverse) third = atom.map.get(third) ?? third;
-    return { third, length: 2 * setup.length + r.word.length, word: () => [...setup, ...r.word, ...inverse] };
-  }).filter((o) => o.third !== a && o.third !== b);
-};
-
 export interface RecursiveFractalReport {
   level: number;
   blocks: number;
@@ -405,6 +387,8 @@ export interface RecursiveFractalReport {
   timings: Record<string, number>;
   /** Cells home / fully solved at this level after each phase. */
   snapshots: Record<string, { home: number; solved: number }>;
+  /** Move system of this level's own moves; macro levels are always standard. */
+  moveSystem?: 'standard' | 'inner-square';
   macro?: RecursiveFractalReport;
 }
 
@@ -416,14 +400,14 @@ export async function solveRecursiveFractal(
   level: number, input: SparsePuzzleState, model: PuzzleModel<MengerPuzzleState, SolverMove>, log: (message: string) => void,
 ): Promise<{ atoms: SparseAtom[]; report: RecursiveFractalReport; macroExplanation: SolverExplanationStep[] }> {
   const ctx = recursiveFractalContext(level);
-  const { group, macro } = ctx;
+  const { group } = ctx;
   const state: SparsePuzzleState = { pieceAt: input.pieceAt.slice(), siteOf: input.siteOf.slice(), rotation: input.rotation.slice() };
   const atoms: SparseAtom[] = [];
   const raw = (word: SparseAtom[]): void => {
     if (!word.length) return;
     const replay = rawReplay(group, state, word).state;
     state.pieceAt.set(replay.pieceAt); state.siteOf.set(replay.siteOf); state.rotation.set(replay.rotation);
-    atoms.push(...word);
+    pushAll(atoms, word);
   };
 
   const timings: Record<string, number> = {};
@@ -444,7 +428,7 @@ export async function solveRecursiveFractal(
   // 0. Peel tears that a single legal fine move still undoes.
   const peel = peelTears(group, state);
   lap('peel');
-  atoms.push(...peel.word);
+  pushAll(atoms, peel.word);
   if (peel.word.length) log(`L${level}: peeled ${peel.word.length} fine moves, +${peel.gained} rigid-agreeing cells`);
 
   // 1. Cheapest valid macro target.
@@ -496,55 +480,10 @@ export async function solveRecursiveFractal(
         const [to, r] = action.get(s)!; const piece = pieces[i]!;
         state.siteOf[piece] = to; state.pieceAt[to] = piece; state.rotation[piece] = rotMul[r]![state.rotation[piece]!]!;
       });
-      atoms.push(...word); placements++;
+      pushAll(atoms, word); placements++;
     }
-    // Greedy, scored placement: every transported pure 3-cycle (a b x) with
-    // a -> b correcting the piece at a is a candidate. Its net gain counts the
-    // pieces it corrects minus the correct pieces it disturbs; the best gain per
-    // atom wins. Only when no candidate has positive gain is the two-cycle
-    // commutator (which always succeeds) used, so termination is guaranteed.
-    const misplaced = new Set<number>(sites.filter((s) => targets[state.pieceAt[s]!] !== s));
-    const sample = (): number[] => {
-      const all = [...misplaced];
-      if (all.length <= 48) return all;
-      const out: number[] = []; const step = all.length / 48;
-      for (let i = 0; i < 48; i++) out.push(all[Math.floor(i * step)]!);
-      return out;
-    };
-    while (misplaced.size) {
-      let best: { word: SparseAtom[]; cycle: [number, number, number]; score: number } | undefined;
-      for (const a of sample()) {
-        const b = targets[state.pieceAt[a]!]!;
-        for (const option of transportOptions(group, transport, a, b)) {
-          const x = option.third;
-          const gain = 1 + Number(targets[state.pieceAt[b]!] === x) + Number(targets[state.pieceAt[x]!] === a) - Number(!misplaced.has(x));
-          if (gain < 1) continue;
-          const score = gain / option.length;
-          if (!best || score > best.score) best = { word: option.word(), cycle: [a, b, x], score };
-        }
-      }
-      const touched: number[] = [];
-      if (best) { apply(best.word, best.cycle); touched.push(...best.cycle); }
-      else {
-        const seen = new Set<number>(); const cycles: number[][] = [];
-        for (const s of misplaced) {
-          if (seen.has(s)) continue;
-          const cycle: number[] = []; let t = s;
-          do { seen.add(t); cycle.push(t); t = targets[state.pieceAt[t]!]!; } while (t !== s);
-          cycles.push(cycle);
-        }
-        const long = cycles.find((c) => c.length >= 3);
-        if (long) { place([long[0]!, long[1]!, long[2]!]); touched.push(...long.slice(0, 3)); }
-        else {
-          if (cycles.length < 2) throw new Error('Odd tear permutation survived parity alignment');
-          const [a, b] = cycles[0]!; const [c, d] = cycles[1]!;
-          place([a!, c!, d!]); place([a!, c!, b!]); touched.push(a!, b!, c!, d!);
-        }
-      }
-      for (const s of touched) {
-        if (targets[state.pieceAt[s]!] === s) misplaced.delete(s); else misplaced.add(s);
-      }
-    }
+    // Scored greedy placement; the two-cycle commutator only when nothing scores.
+    greedyThreeCycles(transport, sites, (site) => targets[state.pieceAt[site]!]!, apply, place);
     setupSearchNodes += transport.visitedStates;
   }
   const tearAtoms = atoms.length - tearStart;
@@ -552,32 +491,8 @@ export async function solveRecursiveFractal(
   if (state.siteOf.some((s, piece) => s !== targets[piece])) throw new Error('Tear repair did not realize the macro target');
   log(`L${level}: ${placements} pure 3-cycles re-seated the torn cells (${tearAtoms} atoms); recursing on the Level ${level - 1} block arrangement`);
 
-  // 4. Recursive macro solve. The macro state is read off the (now rigid) blocks.
-  const macroCubies = macro.canonical.cubies.map((c): Cubie => {
-    const h = ctx.blockOfMacroSite[macro.siteAt(c.homePosition)]!;
-    return { ...c, currentPosition: [...ctx.blocks[target.dest[h]!]!] as Vector3Tuple, orientation: allBlockRotations[target.rotation[h]!]!.quaternion.clone() };
-  });
-  let macroMoves: SolverMove[]; let macroReport: RecursiveFractalReport | undefined; let macroExplanation: SolverExplanationStep[] = [];
-  if (level - 1 === 1) {
-    const macroState: MengerPuzzleState = { ...macro.canonical, cubies: macroCubies };
-    const result = await level1QuotientAlgorithm.solve(model, macroState);
-    if (!result.success) throw new Error(`Level 1 base case rejected the macro state: ${result.notes}`);
-    macroMoves = result.output_moves;
-    macroExplanation = result.explanation.map((s) => ({ ...s, phase: `L1 · ${s.phase}` }));
-  } else {
-    const macroInput = sparseStateOf(macro, macroCubies);
-    const nested = await solveRecursiveFractal(level - 1, macroInput, model, log);
-    macroMoves = nested.atoms.map((a) => a.move);
-    macroReport = nested.report;
-    macroExplanation = nested.macroExplanation;
-  }
-  const liftCache = new Map<string, SparseAtom>();
-  const lifted = macroMoves.map((m) => {
-    const atom = lookupAtom(macro, m);
-    let lift = liftCache.get(atom.id);
-    if (!lift) { lift = liftAndCheckMacroAtom(group, macro, atom); liftCache.set(atom.id, lift); }
-    return lift;
-  });
+  // 4. Recursive macro solve, lifted 3x.
+  const { macroMoves, macroReport, macroExplanation, lifted } = await solveMacro(ctx, target, model, log);
   raw(lifted);
   if (state.siteOf.some((s, piece) => s !== piece)) throw new Error('Lifted macro solution did not bring every block home');
   lap('macro');
@@ -604,7 +519,7 @@ export async function solveRecursiveFractal(
       const action = actionOver(word, pair);
       if ([...action].some(([s, [t]]) => s !== t)) throw new Error('Transported pair tool moves a position');
       for (const [s, [, r]] of action) state.rotation[s] = rotMul[r]![state.rotation[s]!]!;
-      atoms.push(...word);
+      pushAll(atoms, word);
     };
     const clearRoll = (site: number): void => {
       const r = state.rotation[site]!;
@@ -646,6 +561,124 @@ export async function solveRecursiveFractal(
   };
 }
 
+/**
+ * Solves the block arrangement of a macro target as a Level n-1 puzzle (always
+ * in the standard system: coarse moves are the same in both systems) and lifts
+ * every macro move to the Level n move that carries whole leaf blocks.
+ */
+async function solveMacro(
+  ctx: LevelContext, target: MacroTarget, model: PuzzleModel<MengerPuzzleState, SolverMove>, log: (message: string) => void,
+): Promise<{ macroMoves: SolverMove[]; macroReport?: RecursiveFractalReport; macroExplanation: SolverExplanationStep[]; lifted: SparseAtom[] }> {
+  const { group, macro } = ctx;
+  const macroCubies = macro.canonical.cubies.map((c): Cubie => {
+    const h = ctx.blockOfMacroSite[macro.siteAt(c.homePosition)]!;
+    return { ...c, currentPosition: [...ctx.blocks[target.dest[h]!]!] as Vector3Tuple, orientation: allBlockRotations[target.rotation[h]!]!.quaternion.clone() };
+  });
+  let macroMoves: SolverMove[]; let macroReport: RecursiveFractalReport | undefined; let macroExplanation: SolverExplanationStep[] = [];
+  if (macro.level === 1) {
+    const macroState: MengerPuzzleState = { ...macro.canonical, cubies: macroCubies };
+    const result = await level1QuotientAlgorithm.solve(model, macroState);
+    if (!result.success) throw new Error(`Level 1 base case rejected the macro state: ${result.notes}`);
+    macroMoves = result.output_moves;
+    macroExplanation = result.explanation.map((s) => ({ ...s, phase: `L1 · ${s.phase}` }));
+  } else {
+    const nested = await solveRecursiveFractal(macro.level, sparseStateOf(macro, macroCubies), model, log);
+    macroMoves = nested.atoms.map((a) => a.move);
+    macroReport = nested.report;
+    macroExplanation = nested.macroExplanation;
+  }
+  const liftCache = new Map<string, SparseAtom>();
+  const lifted = macroMoves.map((m) => {
+    const atom = lookupAtom(macro, m);
+    let lift = liftCache.get(atom.id);
+    if (!lift) { lift = liftAndCheckMacroAtom(group, macro, atom); liftCache.set(atom.id, lift); }
+    return lift;
+  });
+  return { macroMoves, ...(macroReport ? { macroReport } : {}), macroExplanation, lifted };
+}
+
+const innerSquareTools = (level: number): InnerSquareData => {
+  const tools = (innerSquareToolData as unknown as Record<number, InnerSquareData>)[level];
+  if (!tools) throw new Error(`No certified inner-square tools for Level ${level}`);
+  return tools;
+};
+
+/**
+ * Inner-square variant (Levels 3 and 4). Coarse moves are identical in both
+ * systems and every ring turns a single layer, so rings always tear leaf
+ * blocks: the block arrangement is still a STANDARD Level n-1 puzzle. The
+ * order of the two halves is swapped relative to the standard variant:
+ *
+ *   0. peel     greedy tearing moves, rings included
+ *   1. place    reachable rigid placement Q (same voting and repairs)
+ *   2. recurse  solve Q in the standard Level n-1 system, lift x3, apply:
+ *               every cell that agreed with Q is now home
+ *   3. residual only the remaining cells, with the certified inner-square
+ *               reduction: joint Z4/Z3 signature normalization, pure 3-cycles
+ *               on the merged orbits, C3/C4/D4 pair tools
+ *
+ * Step 3 is the certified expanded reduction restricted to what the recursion
+ * left, so completeness follows from its proof (docs/proofs/inner-square-completeness.md)
+ * and the standard recursion.
+ */
+export async function solveInnerSquareRecursiveFractal(
+  level: number, input: SparsePuzzleState, model: PuzzleModel<MengerPuzzleState, SolverMove>, log: (message: string) => void,
+): Promise<{ atoms: SparseAtom[]; report: RecursiveFractalReport; macroExplanation: SolverExplanationStep[] }> {
+  const ctx = recursiveFractalContext(level);
+  const group = getCachedSparseGroup(level, 'inner-square');
+  const state: SparsePuzzleState = { pieceAt: input.pieceAt.slice(), siteOf: input.siteOf.slice(), rotation: input.rotation.slice() };
+  const atoms: SparseAtom[] = [];
+  const timings: Record<string, number> = {};
+  const snapshots: Record<string, { home: number; solved: number }> = {};
+  let clock = performance.now();
+  const count = (): { home: number; solved: number } => {
+    let home = 0; let solved = 0;
+    for (let p = 0; p < group.N; p++) if (state.siteOf[p] === p) { home++; if (state.rotation[p] === ROT_ID) solved++; }
+    return { home, solved };
+  };
+  const lap = (name: string): void => { timings[name] = Math.round(performance.now() - clock); snapshots[name] = count(); clock = performance.now(); };
+  snapshots.input = count();
+
+  const peel = peelTears(group, state);
+  pushAll(atoms, peel.word);
+  lap('peel');
+  if (peel.word.length) log(`L${level}: peeled ${peel.word.length} fine moves (rings included), +${peel.gained} rigid-agreeing cells`);
+
+  const target = chooseMacroTarget(ctx, state);
+  const targets = cellTargets(ctx, target);
+  const tornCells = targets.reduce((n, t, piece) => n + Number(state.siteOf[piece] !== t), 0);
+  lap('target');
+  log(`L${level}: ${ctx.blocks.length} leaf blocks; ${target.agreeing}/${group.N} cells agree with the chosen placement, ${tornCells} torn; repairs ${JSON.stringify(target.repairs)}`);
+
+  const { macroMoves, macroReport, macroExplanation, lifted } = await solveMacro(ctx, target, model, log);
+  if (lifted.length) {
+    const replay = rawReplay(group, state, lifted).state;
+    state.pieceAt.set(replay.pieceAt); state.siteOf.set(replay.siteOf); state.rotation.set(replay.rotation);
+    pushAll(atoms, lifted);
+  }
+  lap('macro');
+  log(`L${level}: lifted ${macroMoves.length} standard Level ${level - 1} moves; ${group.N - snapshots.macro!.home} cells left for the inner-square residual`);
+
+  const residual = reduceInnerSquareSparse(group, getCachedSparseGroup(level), innerSquareTools(level), state, (m) => log(`L${level} residual: ${m}`), { scored: true });
+  pushAll(atoms, residual.atoms);
+  timings.residual = Math.round(performance.now() - clock);
+  snapshots.tears = { home: group.N, solved: 0 };
+  snapshots.orientation = { home: group.N, solved: group.N };
+  log(`L${level}: residual ${JSON.stringify(residual.phases)} atoms, ${residual.placements} 3-cycles; phase ms ${JSON.stringify(timings)}`);
+
+  return {
+    atoms,
+    report: {
+      level, blocks: ctx.blocks.length, agreeingCells: target.agreeing, tornCells, peeledAtoms: peel.word.length, peelGain: peel.gained, repairs: target.repairs,
+      parityAtoms: residual.phases.signature, placements: residual.placements, tearAtoms: residual.phases.cycles, macroMoves: macroMoves.length,
+      liftedAtoms: lifted.length, orientationAtoms: residual.phases.orientation, setupSearchNodes: residual.setupNodes, timings, snapshots,
+      moveSystem: 'inner-square',
+      ...(macroReport ? { macro: macroReport } : {}),
+    },
+    macroExplanation,
+  };
+}
+
 const merge = (group: SparseGroup, word: readonly SparseAtom[]): SparseAtom[] => {
   const out: SparseAtom[] = [];
   for (const a of word) {
@@ -659,8 +692,10 @@ const merge = (group: SparseGroup, word: readonly SparseAtom[]): SparseAtom[] =>
 };
 
 const describeReport = (r: RecursiveFractalReport): string =>
-  `L${r.level}: ${r.peeledAtoms} peeling moves; ${r.agreeingCells}/${r.agreeingCells + r.tornCells} cells kept by the block placement, ${r.tornCells} torn → `
-  + `${r.placements} 3-cycles (${r.tearAtoms} atoms), ${r.macroMoves} macro moves lifted, ${r.orientationAtoms} orientation atoms`
+  `L${r.level}${r.moveSystem === 'inner-square' ? ' (inner-square)' : ''}: ${r.peeledAtoms} peeling moves; ${r.agreeingCells}/${r.agreeingCells + r.tornCells} cells kept by the block placement, ${r.tornCells} torn → `
+  + (r.moveSystem === 'inner-square'
+    ? `${r.macroMoves} macro moves lifted, then residual: ${r.parityAtoms} signature atoms, ${r.placements} 3-cycles (${r.tearAtoms} atoms), ${r.orientationAtoms} orientation atoms`
+    : `${r.placements} 3-cycles (${r.tearAtoms} atoms), ${r.macroMoves} macro moves lifted, ${r.orientationAtoms} orientation atoms`)
   + (r.macro ? `; ${describeReport(r.macro)}` : '');
 
 export function createRecursiveFractalAlgorithm(level: 2 | 3 | 4): SolverAlgorithm<MengerPuzzleState, SolverMove> {
@@ -668,12 +703,20 @@ export function createRecursiveFractalAlgorithm(level: 2 | 3 | 4): SolverAlgorit
   return {
     id,
     name: `Level ${level} recursive fractal reduction`,
-    version: '0.1.0',
+    version: '0.2.0',
     levelsSupported: [level],
-    moveSystemsSupported: ['standard'],
+    moveSystemsSupported: ['standard', 'inner-square'],
     // Constructive at every level, with Level 1 quotient (complete) as the base case.
-    completeIn: ['standard'],
-    ...(level === 4 ? { scrambleMovePool: level4SliceReductionAlgorithm.scrambleMovePool } : {}),
+    // Inner-square: Level 2 by the [H:G] = 2 coset step, Levels 3-4 by the certified expanded residual.
+    completeIn: ['standard', 'inner-square'],
+    scrambleMovePool(model, state) {
+      if (state.moveSystem === 'inner-square') {
+        if (level === 3) return level3InnerSquareCertifiedAlgorithm.scrambleMovePool!(model, state);
+        if (level === 4) return level4InnerSquareCertifiedAlgorithm.scrambleMovePool!(model, state);
+        return model.legalMoves(state);
+      }
+      return level === 4 ? level4SliceReductionAlgorithm.scrambleMovePool!(model, state) : model.legalMoves(state);
+    },
     async solve(model, puzzle): Promise<SolverRunResult> {
       const start = performance.now();
       const inputProgress = progressForCubies(puzzle.cubies);
@@ -691,18 +734,43 @@ export function createRecursiveFractalAlgorithm(level: 2 | 3 | 4): SolverAlgorit
         final_strategy: 'Recursive fractal reduction could not accept the state.', notes,
       });
       if (puzzle.level !== level) return failure(`This solver is for Level ${level}.`);
-      if (puzzle.moveSystem && puzzle.moveSystem !== 'standard') return failure('Only the standard move system is supported.');
+      const system = puzzle.moveSystem ?? 'standard';
+      if (system !== 'standard' && system !== 'inner-square') return failure(`Unsupported move system ${system}.`);
+      const expanded = system === 'inner-square';
       try {
-        const group = getCachedSparseGroup(level);
+        // All output atoms are looked up in the group of the puzzle's own move system.
+        const group = getCachedSparseGroup(level, system);
         const input = sparseStateOf(group, puzzle.cubies);
         if (input.siteOf.every((s, p) => s === p) && input.rotation.every((r) => r === ROT_ID)) {
           return { ...base, output_moves: [], runtime_ms: performance.now() - start, move_count: 0, success: true, explanation,
             final_strategy: 'The input is already exactly solved.', notes: 'No moves required.' };
         }
-        const solved = await solveRecursiveFractal(level, input, model, (message) => emitSolverDebug(id, message));
+        const log = (message: string): void => emitSolverDebug(id, message);
+        // Level 2 inner-square: H = G ∪ rG. At most one ring quarter turn moves the
+        // state into the standard group G, which the standard recursion solves.
+        const prefix: SparseAtom[] = [];
+        let solved: Awaited<ReturnType<typeof solveRecursiveFractal>>;
+        if (expanded && level === 2) {
+          const coset = innerSquareCosetOf(puzzle.cubies);
+          if (coset === null) return failure('A cell has left its site orbit; the state is unreachable.');
+          let reduced = puzzle;
+          if (coset === 1) {
+            const flip = model.legalMoves(puzzle).find((m) => m.targetId.startsWith('ring:') && innerSquareCosetOf(model.applyMove(puzzle, m).cubies) === 0);
+            if (!flip) return failure('No ring quarter turn leaves the ψ = 1 coset.');
+            prefix.push(lookupAtom(group, flip));
+            reduced = model.applyMove(puzzle, flip);
+            log(`ψ = 1: ${flip.notation} moves the state into the standard group`);
+          }
+          solved = await solveRecursiveFractal(level, sparseStateOf(getCachedSparseGroup(level), reduced.cubies), model, log);
+        } else if (expanded) {
+          solved = await solveInnerSquareRecursiveFractal(level, input, model, log);
+        } else {
+          solved = await solveRecursiveFractal(level, input, model, log);
+        }
         let t0 = performance.now();
         const finish: Record<string, number> = { solve: Math.round(t0 - start) };
-        const merged = merge(group, solved.atoms);
+        const rawWord = [...prefix, ...solved.atoms.map((a) => group.atomById.get(a.id) ?? a)];
+        const merged = merge(group, rawWord);
         const shortened = shortenLevel2Word(group, merged.map((a) => a.move)).map((m) => lookupAtom(group, m));
         // Independent replay from the original input over every selected site.
         finish.shorten = Math.round(performance.now() - t0); t0 = performance.now();
@@ -711,7 +779,8 @@ export function createRecursiveFractalAlgorithm(level: 2 | 3 | 4): SolverAlgorit
         if (!replay.state.siteOf.every((s, p) => s === p && replay.state.rotation[p] === ROT_ID)) {
           return failure('Independent replay of the final word did not solve the state.');
         }
-        if (level === 4) primeLevel4StateLegality(group, puzzle);
+        if (expanded && level >= 3) primeExpandedLegality(group, puzzle);
+        else if (level === 4) primeLevel4StateLegality(group, puzzle);
         const checked = new Set<string>();
         for (const atom of shortened) if (!checked.has(atom.id)) {
           if (!model.isMoveLegal(puzzle, atom.move)) return failure(`The model rejects output atom ${atom.id}.`);
@@ -725,35 +794,43 @@ export function createRecursiveFractalAlgorithm(level: 2 | 3 | 4): SolverAlgorit
           return { ...finalProgress, solvedCubies: snap.solved, positionSolved: snap.home, cornerOrientationSolved: 0, edgeFrameSolved: 0,
             extensionSolved: 0, totalCubies: 20 ** r.level, totalCorners: 0, totalEdges: 0 };
         };
+        if (prefix.length) explanation.push({ phase: 'L2 · inner-square coset', objective: 'Move the state into the standard group G ([H:G] = 2).',
+          observation: 'ψ = 1, so one ring quarter turn is applied first.', selectedMove: prefix[0]!.move.notation, progress: inputProgress });
         const recursion: SolverRecursionLevel[] = [];
         let report: RecursiveFractalReport | undefined = solved.report;
         while (report) {
           const r: RecursiveFractalReport = report;
-          explanation.push(
-            { phase: `L${r.level} · block placement`, objective: `Choose the cheapest reachable rigid placement of the ${r.blocks} leaf blocks.`,
-              observation: `${r.peeledAtoms} peeling moves first; then ${r.agreeingCells} cells agree with it and ${r.tornCells} are torn. Invariant repairs: ${r.repairs.parity} parity swaps, ${r.repairs.twist} twist and ${r.repairs.flip} flip adjustments.`,
-              progress: progressAt(r, 'target') },
-            { phase: `L${r.level} · tear repair`, objective: 'Re-seat only the torn cells with pure 3-cycles (after parity alignment).',
-              observation: `${r.parityAtoms} parity atoms, ${r.placements} 3-cycles, ${r.tearAtoms} atoms.`, progress: progressAt(r, 'tears') },
-            { phase: `L${r.level} · recursive macro solve`, objective: `Solve the block arrangement as a Level ${r.level - 1} puzzle and lift each move 3x.`,
-              observation: `${r.macroMoves} Level ${r.level - 1} moves lifted to ${r.liftedAtoms} Level ${r.level} moves${r.level - 1 === 1 ? ' (base case: Level 1 quotient solver).' : '.'}`, progress: progressAt(r, 'macro') },
-            { phase: `L${r.level} · orientation`, objective: 'Clear cell orientations: single-cell rolls, then certified pair re-orientations if needed.',
-              observation: `${r.orientationAtoms} atoms.`, progress: progressAt(r, 'orientation') },
-          );
+          const placement: SolverExplanationStep = { phase: `L${r.level} · block placement`, objective: `Choose the cheapest reachable rigid placement of the ${r.blocks} leaf blocks.`,
+            observation: `${r.peeledAtoms} peeling moves first; then ${r.agreeingCells} cells agree with it and ${r.tornCells} are torn. Invariant repairs: ${r.repairs.parity} parity swaps, ${r.repairs.twist} twist and ${r.repairs.flip} flip adjustments.`,
+            progress: progressAt(r, 'target') };
+          const macroStep: SolverExplanationStep = { phase: `L${r.level} · recursive macro solve`, objective: `Solve the block arrangement as a standard Level ${r.level - 1} puzzle and lift each move 3x.`,
+            observation: `${r.macroMoves} Level ${r.level - 1} moves lifted to ${r.liftedAtoms} Level ${r.level} moves${r.level - 1 === 1 ? ' (base case: Level 1 quotient solver).' : '.'}`, progress: progressAt(r, 'macro') };
+          if (r.moveSystem === 'inner-square') {
+            explanation.push(placement, macroStep, {
+              phase: `L${r.level} · inner-square residual`, objective: 'Solve only what the recursion left with the certified expanded reduction: joint signature, pure 3-cycles on merged orbits, C3/C4/D4 pair tools.',
+              observation: `${r.parityAtoms} signature atoms, ${r.placements} 3-cycles (${r.tearAtoms} atoms), ${r.orientationAtoms} orientation atoms.`, progress: progressAt(r, 'orientation') });
+          } else {
+            explanation.push(placement,
+              { phase: `L${r.level} · tear repair`, objective: 'Re-seat only the torn cells with pure 3-cycles (after parity alignment).',
+                observation: `${r.parityAtoms} parity atoms, ${r.placements} 3-cycles, ${r.tearAtoms} atoms.`, progress: progressAt(r, 'tears') },
+              macroStep,
+              { phase: `L${r.level} · orientation`, objective: 'Clear cell orientations: single-cell rolls, then certified pair re-orientations if needed.',
+                observation: `${r.orientationAtoms} atoms.`, progress: progressAt(r, 'orientation') });
+          }
           recursion.push({ level: r.level, cells: 20 ** r.level, blocks: r.blocks, peeledMoves: r.peeledAtoms, keptCells: r.agreeingCells,
             tornCells: r.tornCells, repairs: r.repairs, parityMoves: r.parityAtoms, threeCycles: r.placements, tearMoves: r.tearAtoms,
-            macroMoves: r.macroMoves, orientationMoves: r.orientationAtoms, ms: r.timings });
+            macroMoves: r.macroMoves, orientationMoves: r.orientationAtoms, ms: r.timings, moveSystem: r.moveSystem ?? 'standard' });
           report = r.macro;
         }
         explanation.push(...solved.macroExplanation);
         explanation.push({ phase: 'independent replay', objective: 'Replay every output move from the input and require every cell home and untwisted.',
-          observation: `${solved.atoms.length} raw atoms → ${merged.length} after merging → ${shortened.length} after commuting cancellation; ${checked.size} distinct moves checked with the model.`,
+          observation: `${rawWord.length} raw atoms → ${merged.length} after merging → ${shortened.length} after commuting cancellation; ${checked.size} distinct moves checked with the model.`,
           progress: finalProgress });
         return {
           ...base, output_moves: shortened.map((a) => a.move), runtime_ms: performance.now() - start, move_count: shortened.length,
           success: true, explanation,
-          final_strategy: `Recursive fractal reduction ${Array.from({ length: level }, (_, i) => `L${level - i}`).join(' → ')}: keep every block placement the coarse moves explain, re-seat only torn cells, recurse on the block arrangement.`,
-          notes: `${describeReport(solved.report)}. Exactly solved by independent replay. Not optimal.`,
+          final_strategy: `Recursive fractal reduction ${Array.from({ length: level }, (_, i) => `L${level - i}`).join(' → ')}${expanded ? ' (inner-square)' : ''}: keep every block placement the coarse moves explain, re-seat only torn cells, recurse on the block arrangement.`,
+          notes: `${prefix.length ? '1 coset ring move; ' : ''}${describeReport(solved.report)}. Exactly solved by independent replay. Not optimal.`,
           recursion,
         };
       } catch (error) {

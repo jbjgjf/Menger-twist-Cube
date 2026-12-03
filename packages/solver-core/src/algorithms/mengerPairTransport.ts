@@ -139,3 +139,84 @@ export class MengerPairTransport {
     return { word: r.word, action: actionOver(r.word, r.support) };
   }
 }
+
+/**
+ * Every pure 3-cycle the pair transport can produce on the directed edge
+ * a -> b: one per stored alternative third site. Same tables and words as
+ * `cycleForEdge`, but all alternatives are exposed so a caller can score
+ * them; the word is built only for the chosen one.
+ */
+export const pairTransportCycleOptions = (transport: MengerPairTransport, a: number, b: number) => {
+  const x = transport.local.get(a); const y = transport.local.get(b);
+  if (x === undefined || y === undefined || x === y) throw new Error('Pair is outside its orbit or repeats a site');
+  let k = x * transport.m + y;
+  const root = transport.rootOf[k]!;
+  const setup: SparseAtom[] = [];
+  while (transport.next[k] !== -1) {
+    if (transport.next[k] === -2) throw new Error('Pair table has an unreachable entry');
+    setup.push(transport.alphabet[transport.generator[k]!]!); k = transport.next[k]!;
+  }
+  const inverse = inverseWord(transport.group, setup);
+  return transport.alternatives.get(root)!.map((r) => {
+    let third = transport.sites[r.support[2]!]!;
+    for (const atom of inverse) third = atom.map.get(third) ?? third;
+    return { third, length: 2 * setup.length + r.word.length, word: () => [...setup, ...r.word, ...inverse] };
+  }).filter((o) => o.third !== a && o.third !== b);
+};
+
+/**
+ * Scored greedy 3-cycle placement on one orbit. Every transported pure
+ * 3-cycle (a b x) whose a -> b sends the piece at a to its target is a
+ * candidate; its gain counts the pieces it sends home minus the correct piece
+ * it may disturb at x, and the best gain per atom wins. When no candidate has
+ * positive gain, `place` (the certified two-cycle commutator construction) is
+ * used, so the loop always terminates on an even residual permutation.
+ *
+ * `targetOf(site)` is the site the piece now at `site` must reach.
+ */
+export function greedyThreeCycles(
+  transport: MengerPairTransport, sites: readonly number[], targetOf: (site: number) => number,
+  apply: (word: SparseAtom[], cycle: [number, number, number]) => void,
+  place: (cycle: [number, number, number]) => void,
+): void {
+  const misplaced = new Set<number>(sites.filter((s) => targetOf(s) !== s));
+  const sample = (): number[] => {
+    const all = [...misplaced];
+    if (all.length <= 48) return all;
+    const out: number[] = []; const step = all.length / 48;
+    for (let i = 0; i < 48; i++) out.push(all[Math.floor(i * step)]!);
+    return out;
+  };
+  while (misplaced.size) {
+    let best: { option: ReturnType<typeof pairTransportCycleOptions>[number]; cycle: [number, number, number]; score: number } | undefined;
+    for (const a of sample()) {
+      const b = targetOf(a);
+      for (const option of pairTransportCycleOptions(transport, a, b)) {
+        const x = option.third;
+        const gain = 1 + Number(targetOf(b) === x) + Number(targetOf(x) === a) - Number(!misplaced.has(x));
+        if (gain < 1) continue;
+        const score = gain / option.length;
+        if (!best || score > best.score) best = { option, cycle: [a, b, x], score };
+      }
+    }
+    const touched: number[] = [];
+    if (best) { apply(best.option.word(), best.cycle); touched.push(...best.cycle); }
+    else {
+      const seen = new Set<number>(); const cycles: number[][] = [];
+      for (const s of misplaced) {
+        if (seen.has(s)) continue;
+        const cycle: number[] = []; let t = s;
+        do { seen.add(t); cycle.push(t); t = targetOf(t); } while (t !== s);
+        cycles.push(cycle);
+      }
+      const long = cycles.find((c) => c.length >= 3);
+      if (long) { place([long[0]!, long[1]!, long[2]!]); touched.push(...long.slice(0, 3)); }
+      else {
+        if (cycles.length < 2) throw new Error('Odd residual permutation');
+        const [a, b] = cycles[0]!; const [c, d] = cycles[1]!;
+        place([a!, c!, d!]); place([a!, c!, b!]); touched.push(a!, b!, c!, d!);
+      }
+    }
+    for (const s of touched) { if (targetOf(s) === s) misplaced.delete(s); else misplaced.add(s); }
+  }
+}
