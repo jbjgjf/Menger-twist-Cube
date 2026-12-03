@@ -108,11 +108,13 @@ independent sparse replay (Level 4). Raw data:
 | --- | --- | --- | --- | --- | --- | --- |
 | 2 | 20 | 1–10 | `level2-certified` | 10 / 10 | 1,133 / 2,819 | 80 / 68 |
 | 2 | 100 | 1–10 | `level2-certified` | 8 / 10 | 3,813 / 4,047 | 178 / 95 |
+| 3 | 20 | 1–3 | `level3-slice-reduction` | 3 / 3 | 112,040 / 340,664 | 3,233 / 480,402 |
+| 3 | 100 | 1–3 | `level3-slice-reduction` | 3 / 3 | 340,394 / 420,861 | 5,041 / 663,168 |
+| 4 | 20 | 1–3 | — (reference not re-run) | — | 270,688 / — | 42,783 / — |
 | 4 | 20 | 2 | `level4-slice-reduction` ([committed run](../../research/results/level4-certified-length20-seed2.json)) | 1 / 1 | 270,688 / 3,597,367 | ≈43,000 / ≈93,000 |
 
-<!-- L3_ROWS -->
-
-All solutions above were verified.
+All solutions above were verified. The Level 4 rows for seeds 1–3 are recursive only (196,484, 270,688 and 274,734 moves); the
+reference takes minutes per seed, so it was compared only on seed 2, against the committed run.
 
 Times are one machine's wall clock and are descriptive only.
 
@@ -127,8 +129,9 @@ comes from.
 The advantage shrinks as fine moves dominate. Deep Level 2 scrambles from the full generator set
 tear most blocks: only about a third of the cells agree with any rigid placement, and the method is
 then a certified reduction with a different target, so its length is comparable to `level2-certified`
-(8 of 10 shorter at 100 moves, 2 longer). In the Level 3 stress run (25 seeds, scrambles of 1–150
-moves) one heavily torn state took 224,584 moves.
+(8 of 10 shorter at 100 moves, 2 longer). At Level 3 the gap narrows from ≈3× at 20 moves to
+≈1.2× at 100 moves, but the time stays about 130× lower, because the reference spends most of its
+time on long 3-cycle words for cells that the recursion handles one level down.
 
 ## Running it
 

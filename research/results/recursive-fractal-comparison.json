@@ -460,6 +460,96 @@
       "verified": true,
       "moves": 276954,
       "ms": 394850
+    },
+    {
+      "level": 3,
+      "length": 100,
+      "seed": 1,
+      "algorithm": "level3-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 355478,
+      "ms": 4892
+    },
+    {
+      "level": 3,
+      "length": 100,
+      "seed": 1,
+      "algorithm": "level3-slice-reduction",
+      "success": true,
+      "verified": true,
+      "moves": 425674,
+      "ms": 663168
+    },
+    {
+      "level": 3,
+      "length": 100,
+      "seed": 2,
+      "algorithm": "level3-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 337419,
+      "ms": 5041
+    },
+    {
+      "level": 3,
+      "length": 100,
+      "seed": 2,
+      "algorithm": "level3-slice-reduction",
+      "success": true,
+      "verified": true,
+      "moves": 414501,
+      "ms": 672303
+    },
+    {
+      "level": 3,
+      "length": 100,
+      "seed": 3,
+      "algorithm": "level3-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 340394,
+      "ms": 5110
+    },
+    {
+      "level": 3,
+      "length": 100,
+      "seed": 3,
+      "algorithm": "level3-slice-reduction",
+      "success": true,
+      "verified": true,
+      "moves": 420861,
+      "ms": 641248
+    },
+    {
+      "level": 4,
+      "length": 20,
+      "seed": 1,
+      "algorithm": "level4-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 196484,
+      "ms": 23504
+    },
+    {
+      "level": 4,
+      "length": 20,
+      "seed": 2,
+      "algorithm": "level4-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 270688,
+      "ms": 51916
+    },
+    {
+      "level": 4,
+      "length": 20,
+      "seed": 3,
+      "algorithm": "level4-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 274734,
+      "ms": 42783
     }
   ]
 }
