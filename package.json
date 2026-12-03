@@ -29,6 +29,7 @@
     "bench": "npm run bench --workspace=@menger/solver-core --",
     "test:block-restoration": "node --import tsx --test research/block-restoration/*.test.ts",
     "prove:block-restoration": "node --import tsx research/block-restoration/counting-bound.ts && node --import tsx research/block-restoration/census.ts",
+    "test:recursive": "node --import tsx --test research/recursive-fractal/test/*.test.ts",
     "test:inner-square": "node --import tsx --test research/inner-square-expanded/test/*.test.ts",
     "audit:inner-square": "node --import tsx research/inner-square-expanded/enumerate.ts 2 && node --import tsx research/inner-square-expanded/enumerate.ts 3 && node --import tsx research/inner-square-expanded/enumerate.ts 4 && node --import tsx research/inner-square-expanded/export-catalog.ts 4",
     "prove:inner-square": "node --import tsx research/inner-square-expanded/certify.ts 3 && node --import tsx research/inner-square-expanded/independent-image.ts 3 && node --import tsx research/inner-square-expanded/certify.ts 4 && node --import tsx research/inner-square-expanded/independent-image.ts 4",

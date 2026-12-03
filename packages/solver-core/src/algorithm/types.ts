@@ -48,6 +48,28 @@ export interface SolverExplanationStep {
   progress: SolverProgress;
 }
 
+/**
+ * One level of a recursive solve (see `level{n}-recursive-fractal`), top level
+ * first. Move counts are before the final merge/cancellation pass; lifting a
+ * macro move to the level above is one-to-one, so a level's own moves plus its
+ * macro moves add up to its word.
+ */
+export interface SolverRecursionLevel {
+  level: number;
+  cells: number;
+  blocks: number;
+  peeledMoves: number;
+  keptCells: number;
+  tornCells: number;
+  repairs: { parity: number; twist: number; flip: number };
+  parityMoves: number;
+  threeCycles: number;
+  tearMoves: number;
+  macroMoves: number;
+  orientationMoves: number;
+  ms: Record<string, number>;
+}
+
 export interface SolverRunResult {
   name: string;
   version: string;
@@ -61,6 +83,8 @@ export interface SolverRunResult {
   final_strategy: string;
   complexity_estimate: string;
   notes: string;
+  /** Present only for recursive solvers: the per-level breakdown, top level first. */
+  recursion?: SolverRecursionLevel[];
 }
 
 /**

@@ -16,6 +16,7 @@ import {
 } from '@menger/solver-core';
 import CubeView from './components/CubeView';
 import ExplanationTimeline from './components/ExplanationTimeline';
+import RecursionBreakdown from './components/RecursionBreakdown';
 import { useIsDesktop } from './useIsDesktop';
 import ResultsTable from './components/ResultsTable';
 import { useSolvePlayback } from './playback/useSolvePlayback';
@@ -581,6 +582,7 @@ export default function App() {
           </section>
         </div>
 
+        {solveResult?.recursion && <RecursionBreakdown result={solveResult} />}
         {solveResult && <ExplanationTimeline result={solveResult} />}
         {solveResult?.success && solveResult.move_count > maxMaterializedPlaybackMoves && (
           <p className="rounded border border-amber-700/60 bg-amber-950/30 px-3 py-2 text-xs text-amber-200">

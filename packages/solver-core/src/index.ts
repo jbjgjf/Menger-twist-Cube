@@ -13,6 +13,7 @@ export type {
   SolverInputState,
   SolverMove,
   SolverProgress,
+  SolverRecursionLevel,
   SolverRunResult,
 } from './algorithm/types';
 export { registerAlgorithm, getAlgorithm, listAlgorithms } from './algorithm/registry';
@@ -45,3 +46,14 @@ export { level3BlockRestorationAlgorithm, level4BlockRestorationAlgorithm } from
 export { level3InnerSquareCertifiedAlgorithm, level4InnerSquareCertifiedAlgorithm } from './algorithms/innerSquareCertifiedSolver';
 
 export { shareCommutatorSetup } from './algorithms/mengerSharedCorrection';
+
+export {
+  chooseMacroTarget,
+  createRecursiveFractalAlgorithm,
+  level2RecursiveFractalAlgorithm,
+  level3RecursiveFractalAlgorithm,
+  level4RecursiveFractalAlgorithm,
+  solveRecursiveFractal,
+} from './algorithms/recursiveFractalSolver';
+export type { MacroTarget, RecursiveFractalReport } from './algorithms/recursiveFractalSolver';
+export { recursiveFractalPrimitives } from './algorithms/recursiveFractalTools';
