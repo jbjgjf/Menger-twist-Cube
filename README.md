@@ -60,10 +60,12 @@ in the target-turn metric. A general-level legal-move formula also gives
 
 ## Recursive fractal reduction
 
-`level2-recursive-fractal`, `level3-recursive-fractal` and `level4-recursive-fractal` solve the
-standard system recursively: a Level n state is reduced until its 3×3×3 leaf blocks are rigid, the
+`level2-recursive-fractal`, `level3-recursive-fractal` and `level4-recursive-fractal` solve both
+move systems (standard and inner-square) recursively: a Level n state is reduced until its 3×3×3 leaf blocks are rigid, the
 block arrangement is solved as a Level n−1 puzzle by the same algorithm (down to the Level 1 base
-case), and each macro move is lifted back. Only cells torn by fine moves are re-seated with 3-cycles.
+case), and each macro move is lifted back. Only cells torn by fine moves (including every inner-square
+ring) are re-seated with 3-cycles; in the inner-square system that residual goes through the certified
+expanded reduction.
 On the committed Level 4 scramble (seed 2, length 20) it needs 270,688 moves instead of 3,597,367.
 
 ```bash
