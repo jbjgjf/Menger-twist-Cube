@@ -178,10 +178,16 @@ solver's generator set, which includes rings; Levels 2–3 verified by the real 
 | --- | --- | --- | --- | --- | --- | --- |
 | 2 | 20 | 1–5 | `level2-inner-square-coset` | 4 / 5 | 678 / 1,979 | 89 / 2,006 |
 | 2 | 100 | 1–5 | `level2-inner-square-coset` | 0 / 5 | 3,974 / 2,673 | 194 / 3,164 |
-<!-- IS_ROWS -->
+| 3 | 20 | 1–3 | `level3-inner-square-certified` | 3 / 3 | 37,773 / 386,750 | 4,178 / 5,410 |
+| 3 | 100 | 1–3 | `level3-inner-square-certified` | 3 / 3 | 298,959 / 938,539 | 11,700 / 6,521 |
+| 4 | 20 | 1–2 | — (reference not run) | — | 151,046 and 14,660 | 152,599 and 75,232 |
 
 At Level 2 the reference ends in `level2-slice-reduction`, a search-based solver that is strong on
-deep scrambles. Against it the recursion wins only on short scrambles.
+deep scrambles. Against it the recursion wins only on short scrambles. At Level 3 the recursion is
+3–17× shorter, because the certified reduction pays transported 3-cycles for every cell a coarse
+move displaced. At Level 4 the reference was not re-run: for comparison only, its published mean at
+scramble length 1,000 is 19.5 million moves ([inner-square results](../research/inner-square-results.md)).
+The Level 4 rows are verified by independent sparse replay inside the solver.
 
 ![Recursive decomposition panel after an inner-square Level 3 solve in the Lab](img/recursive-fractal-inner-square-L3-panel.png)
 

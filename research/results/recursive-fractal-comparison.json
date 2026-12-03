@@ -891,6 +891,39 @@
       "verified": true,
       "moves": 266859,
       "ms": 11768
+    },
+    {
+      "system": "inner-square",
+      "level": 3,
+      "length": 100,
+      "seed": 3,
+      "algorithm": "level3-inner-square-certified",
+      "success": true,
+      "verified": true,
+      "moves": 938539,
+      "ms": 6521
+    },
+    {
+      "system": "inner-square",
+      "level": 4,
+      "length": 20,
+      "seed": 1,
+      "algorithm": "level4-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 151046,
+      "ms": 152599
+    },
+    {
+      "system": "inner-square",
+      "level": 4,
+      "length": 20,
+      "seed": 2,
+      "algorithm": "level4-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 14660,
+      "ms": 75232
     }
   ]
 }
