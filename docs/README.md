@@ -9,6 +9,7 @@
 - [`algorithms/level4-slice-reduction-solver.md`](algorithms/level4-slice-reduction-solver.md) — the full Level 4 solver, pair transport, verification and browser policy.
 - [`research/level4-results.md`](research/level4-results.md) — numerical certificates, full-generator runs, direct all-orbit construction and limits of the conclusions.
 - [`research/level4-handoff.md`](research/level4-handoff.md) — code map, reproduction and continuation notes.
+- [`algorithms/recursive-fractal-reduction.md`](algorithms/recursive-fractal-reduction.md) — recursive L4 → L3 → L2 → L1 solver: keep what coarse moves explain, re-seat only torn cells, recurse on the block arrangement.
 - [`research/benchmarking.md`](research/benchmarking.md) — benchmark methodology, the CLI, and how to add a new experiment.
 - [`research/level3-solver-completion-audit.md`](research/level3-solver-completion-audit.md) — independent Level 3 completion audit, browser-safety changes, and current Level-n God's-number bounds.
 - [`play/overview.md`](play/overview.md) — the Play app's source layout and where its docs live.

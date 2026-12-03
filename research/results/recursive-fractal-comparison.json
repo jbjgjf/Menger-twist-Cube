@@ -1,0 +1,415 @@
+{
+  "note": "Identical seeded scrambles per (level, length, seed), drawn from the reference solver's generator set as runBenchmark does. Levels 2-3 verified by replay through the real engine; Level 4 by independent sparse replay inside the solver. Each process warms every solver once on the solved cube; times are single-machine wall clock, not a performance claim.",
+  "rows": [
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 1,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 627,
+      "ms": 125
+    },
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 1,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 1219,
+      "ms": 2748
+    },
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 2,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 1248,
+      "ms": 414
+    },
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 2,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 3699,
+      "ms": 101
+    },
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 3,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 604,
+      "ms": 45
+    },
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 3,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 2695,
+      "ms": 99
+    },
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 4,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 852,
+      "ms": 54
+    },
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 4,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 2391,
+      "ms": 63
+    },
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 5,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 875,
+      "ms": 75
+    },
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 5,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 2941,
+      "ms": 84
+    },
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 6,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 1008,
+      "ms": 67
+    },
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 6,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 1405,
+      "ms": 37
+    },
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 7,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 1133,
+      "ms": 72
+    },
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 7,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 2431,
+      "ms": 58
+    },
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 8,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 2656,
+      "ms": 204
+    },
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 8,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 2892,
+      "ms": 68
+    },
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 9,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 1485,
+      "ms": 80
+    },
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 9,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 3108,
+      "ms": 68
+    },
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 10,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 2408,
+      "ms": 101
+    },
+    {
+      "level": 2,
+      "length": 20,
+      "seed": 10,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 2819,
+      "ms": 66
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 1,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 3711,
+      "ms": 194
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 1,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 3994,
+      "ms": 94
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 2,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 3433,
+      "ms": 178
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 2,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 4082,
+      "ms": 112
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 3,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 2874,
+      "ms": 175
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 3,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 3825,
+      "ms": 90
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 4,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 4001,
+      "ms": 184
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 4,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 3724,
+      "ms": 90
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 5,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 3813,
+      "ms": 171
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 5,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 3938,
+      "ms": 95
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 6,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 3339,
+      "ms": 177
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 6,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 4054,
+      "ms": 99
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 7,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 3833,
+      "ms": 218
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 7,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 3667,
+      "ms": 89
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 8,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 3875,
+      "ms": 141
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 8,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 4047,
+      "ms": 95
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 9,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 3850,
+      "ms": 168
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 9,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 4171,
+      "ms": 105
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 10,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 3511,
+      "ms": 202
+    },
+    {
+      "level": 2,
+      "length": 100,
+      "seed": 10,
+      "algorithm": "level2-certified",
+      "success": true,
+      "verified": true,
+      "moves": 4175,
+      "ms": 161
+    },
+    {
+      "level": 3,
+      "length": 20,
+      "seed": 1,
+      "algorithm": "level3-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 93224,
+      "ms": 3901
+    }
+  ]
+}

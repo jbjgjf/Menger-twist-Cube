@@ -58,6 +58,22 @@ in the target-turn metric. A general-level legal-move formula also gives
 `G_n = Ω(20^n/n)`. See the [proof](docs/proofs/level4-completeness.md) and
 [solver description](docs/algorithms/level4-slice-reduction-solver.md).
 
+## Recursive fractal reduction
+
+`level2-recursive-fractal`, `level3-recursive-fractal` and `level4-recursive-fractal` solve the
+standard system recursively: a Level n state is reduced until its 3×3×3 leaf blocks are rigid, the
+block arrangement is solved as a Level n−1 puzzle by the same algorithm (down to the Level 1 base
+case), and each macro move is lifted back. Only cells torn by fine moves are re-seated with 3-cycles.
+On the committed Level 4 scramble (seed 2, length 20) it needs 270,688 moves instead of 3,597,367.
+
+```bash
+npm run test:recursive
+node --import tsx research/recursive-fractal/compare.ts levels=2 lengths=20,100 seeds=1-10
+```
+
+See the [algorithm description](docs/algorithms/recursive-fractal-reduction.md). In the Lab, pick
+"Historical system" to list it.
+
 ## Inner-square system (current research)
 
 Lab and the benchmark CLI default to the expanded system containing slice,
