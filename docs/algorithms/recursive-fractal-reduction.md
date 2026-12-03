@@ -2,13 +2,14 @@
 
 Implementation: [`recursiveFractalSolver.ts`](../../packages/solver-core/src/algorithms/recursiveFractalSolver.ts),
 primitives: [`recursiveFractalTools.ts`](../../packages/solver-core/src/algorithms/recursiveFractalTools.ts),
-tests: [`research/recursive-fractal/test`](../../research/recursive-fractal/test/recursive-fractal.test.ts),
+tests: [`research/recursive-fractal/test`](../../research/recursive-fractal/test/) (standard and inner-square),
 comparison: [`research/recursive-fractal/compare.ts`](../../research/recursive-fractal/compare.ts).
 
 One algorithm, registered three times (`level2-recursive-fractal`, `level3-recursive-fractal`,
-`level4-recursive-fractal`), for the **standard** move system. It reads only the current state.
-It declares `completeIn: ['standard']`, so the Lab lists it next to the other complete solvers
-(choose "Historical system" in the Lab's move-system menu).
+`level4-recursive-fractal`), for **both** move systems, `standard` and `inner-square`. It reads
+only the current state. It declares `completeIn: ['standard', 'inner-square']`, so the Lab lists it
+next to the other complete solvers in either move-system menu. The inner-square variant is described
+in [its own section](#inner-square-move-system).
 
 ## The idea
 
@@ -133,24 +134,77 @@ then a certified reduction with a different target, so its length is comparable 
 ≈1.2× at 100 moves, but the time stays about 130× lower, because the reference spends most of its
 time on long 3-cycle words for cells that the recursion handles one level down.
 
+## Inner-square move system
+
+The inner-square system adds **rings**: rotations of a square subset of cells inside a single layer.
+Two facts make the recursion carry over almost unchanged:
+
+1. Every coarse move (frames of scale ≥ 3, block extensions above the leaf scale) is the same move in
+   both systems, so the moves that carry leaf blocks rigidly are exactly the standard ones.
+2. A ring turns one layer of cells, and a leaf block is three layers thick, so **every ring tears
+   blocks**. No ring lifts to a block-rigid move.
+
+So the block arrangement is always a **standard** Level n−1 puzzle, and the recursion below the top
+level stays standard. Only the top level sees rings, in peeling and in the cells the recursion
+cannot explain. The top level is solved in a different order:
+
+```
+solve_inner_square(Level n state), n = 3, 4:
+  0. peel      greedy tearing moves, rings included
+  1. place     the same reachable rigid placement Q (votes + invariant repair against the standard Level n−1 group)
+  2. recurse   solve Q with the standard recursion, lift x3, apply: every cell that agreed with Q is now home
+  3. residual  only the cells still wrong, with the certified inner-square reduction:
+               joint Z4/Z3 signature normalization, pure 3-cycles on the merged orbits
+               (scored greedy placement as in step 3 above), C3/C4/D4 pair tools and the D4 commutator
+  4. verify    merge/cancel, independent replay, every distinct move checked with the inner-square model
+```
+
+The recursion comes first because the inner-square invariants (the joint signature Ψ of
+[`inner-square-completeness.md`](../proofs/inner-square-completeness.md)) are defined relative to the
+solved state. After step 2 the remaining state is still in the inner-square group H (the input and
+the lifted standard word both are), so step 3 is the certified expanded reduction run on a state
+whose kept cells are already home. Its 3-cycle and orientation phases skip every orbit with nothing
+left to do. Completeness follows from that reduction's constructive proof together with the standard
+recursion.
+
+At **Level 2** the inner-square group H contains the standard group G with index 2
+(`level2-inner-square-coset`): a state with ψ = 1 needs exactly one ring quarter turn to enter G.
+The Level 2 solver applies that turn when needed and then runs the standard recursion.
+
+Results on the inner-square system (same seeded scrambles for both solvers, drawn from the reference
+solver's generator set, which includes rings; Levels 2–3 verified by the real engine):
+
+| Level | Scramble length | Seeds | Reference | Shorter than reference | Median moves (recursive / reference) | Median ms (recursive / reference) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 | 20 | 1–5 | `level2-inner-square-coset` | 4 / 5 | 678 / 1,979 | 89 / 2,006 |
+| 2 | 100 | 1–5 | `level2-inner-square-coset` | 0 / 5 | 3,974 / 2,673 | 194 / 3,164 |
+<!-- IS_ROWS -->
+
+At Level 2 the reference ends in `level2-slice-reduction`, a search-based solver that is strong on
+deep scrambles. Against it the recursion wins only on short scrambles.
+
+![Recursive decomposition panel after an inner-square Level 3 solve in the Lab](img/recursive-fractal-inner-square-L3-panel.png)
+
 ## Running it
 
 ```bash
-npm run test:recursive                                   # 9 tests, includes one Level 4 solve
+npm run test:recursive                                   # 15 tests (9 standard, 6 inner-square), includes one Level 4 solve
 npm run bench -- --algorithm=level3-recursive-fractal --level=3 --move-system=standard --seeds=1,2,3 --length=20
 node --import tsx research/recursive-fractal/compare.ts levels=2 lengths=20,100 seeds=1-10
+node --import tsx research/recursive-fractal/compare.ts system=inner-square levels=2,3 lengths=20,100 seeds=1-3
 ```
 
-In the Lab: move system "Historical system", any of Levels 2–4, algorithm
-`levelN-recursive-fractal`. After a solve, the **Recursive decomposition** panel shows, per level,
+In the Lab: either move system ("Historical system" or the default inner-square system), any of
+Levels 2–4, algorithm `levelN-recursive-fractal`. After a solve, the **Recursive decomposition** panel shows, per level,
 how many cells the block placement kept, how many were torn, and how many moves each level paid.
 
 ![Recursive decomposition panel after a Level 4 solve in the Lab](img/recursive-fractal-L4-panel.png)
 
 ## Limits
 
-- Standard move system only. The inner-square system adds ring moves whose macro lift is a word
-  rather than one move; it is not supported yet.
+- Inner-square: the residual after the recursion uses the certified expanded transport. At Level 4
+  that transport builds dense pair tables for every touched orbit (and a color-pair table for the
+  25,248-site merged orbit), so a Level 4 inner-square solve takes minutes, mostly spent there.
 - Solutions are not optimal, and peeling is greedy with one-move lookahead.
 - Primitive words are reused from the certified solvers; this method changes how a state is
   decomposed, not how a single 3-cycle is built.

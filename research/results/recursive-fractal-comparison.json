@@ -550,6 +550,237 @@
       "verified": true,
       "moves": 274734,
       "ms": 42783
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 20,
+      "seed": 1,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 678,
+      "ms": 89
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 20,
+      "seed": 1,
+      "algorithm": "level2-inner-square-coset",
+      "success": true,
+      "verified": true,
+      "moves": 1268,
+      "ms": 26595
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 20,
+      "seed": 2,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 315,
+      "ms": 373
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 20,
+      "seed": 2,
+      "algorithm": "level2-inner-square-coset",
+      "success": true,
+      "verified": true,
+      "moves": 2014,
+      "ms": 1863
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 20,
+      "seed": 3,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 101,
+      "ms": 34
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 20,
+      "seed": 3,
+      "algorithm": "level2-inner-square-coset",
+      "success": true,
+      "verified": true,
+      "moves": 2053,
+      "ms": 1588
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 20,
+      "seed": 4,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 2927,
+      "ms": 128
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 20,
+      "seed": 4,
+      "algorithm": "level2-inner-square-coset",
+      "success": true,
+      "verified": true,
+      "moves": 1979,
+      "ms": 2287
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 20,
+      "seed": 5,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 1571,
+      "ms": 75
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 20,
+      "seed": 5,
+      "algorithm": "level2-inner-square-coset",
+      "success": true,
+      "verified": true,
+      "moves": 1908,
+      "ms": 2006
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 100,
+      "seed": 1,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 3974,
+      "ms": 247
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 100,
+      "seed": 1,
+      "algorithm": "level2-inner-square-coset",
+      "success": true,
+      "verified": true,
+      "moves": 2579,
+      "ms": 2963
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 100,
+      "seed": 2,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 3481,
+      "ms": 157
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 100,
+      "seed": 2,
+      "algorithm": "level2-inner-square-coset",
+      "success": true,
+      "verified": true,
+      "moves": 2673,
+      "ms": 3923
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 100,
+      "seed": 3,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 3766,
+      "ms": 180
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 100,
+      "seed": 3,
+      "algorithm": "level2-inner-square-coset",
+      "success": true,
+      "verified": true,
+      "moves": 2728,
+      "ms": 3164
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 100,
+      "seed": 4,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 4165,
+      "ms": 261
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 100,
+      "seed": 4,
+      "algorithm": "level2-inner-square-coset",
+      "success": true,
+      "verified": true,
+      "moves": 2610,
+      "ms": 4659
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 100,
+      "seed": 5,
+      "algorithm": "level2-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 4152,
+      "ms": 194
+    },
+    {
+      "system": "inner-square",
+      "level": 2,
+      "length": 100,
+      "seed": 5,
+      "algorithm": "level2-inner-square-coset",
+      "success": true,
+      "verified": true,
+      "moves": 2676,
+      "ms": 3056
+    },
+    {
+      "system": "inner-square",
+      "level": 3,
+      "length": 20,
+      "seed": 1,
+      "algorithm": "level3-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 61776,
+      "ms": 4998
     }
   ]
 }
