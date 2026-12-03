@@ -781,6 +781,116 @@
       "verified": true,
       "moves": 61776,
       "ms": 4998
+    },
+    {
+      "system": "inner-square",
+      "level": 3,
+      "length": 20,
+      "seed": 1,
+      "algorithm": "level3-inner-square-certified",
+      "success": true,
+      "verified": true,
+      "moves": 241274,
+      "ms": 5410
+    },
+    {
+      "system": "inner-square",
+      "level": 3,
+      "length": 20,
+      "seed": 2,
+      "algorithm": "level3-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 29939,
+      "ms": 4178
+    },
+    {
+      "system": "inner-square",
+      "level": 3,
+      "length": 20,
+      "seed": 2,
+      "algorithm": "level3-inner-square-certified",
+      "success": true,
+      "verified": true,
+      "moves": 386750,
+      "ms": 5330
+    },
+    {
+      "system": "inner-square",
+      "level": 3,
+      "length": 20,
+      "seed": 3,
+      "algorithm": "level3-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 37773,
+      "ms": 3781
+    },
+    {
+      "system": "inner-square",
+      "level": 3,
+      "length": 20,
+      "seed": 3,
+      "algorithm": "level3-inner-square-certified",
+      "success": true,
+      "verified": true,
+      "moves": 651106,
+      "ms": 5522
+    },
+    {
+      "system": "inner-square",
+      "level": 3,
+      "length": 100,
+      "seed": 1,
+      "algorithm": "level3-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 298959,
+      "ms": 11700
+    },
+    {
+      "system": "inner-square",
+      "level": 3,
+      "length": 100,
+      "seed": 1,
+      "algorithm": "level3-inner-square-certified",
+      "success": true,
+      "verified": true,
+      "moves": 825389,
+      "ms": 6540
+    },
+    {
+      "system": "inner-square",
+      "level": 3,
+      "length": 100,
+      "seed": 2,
+      "algorithm": "level3-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 313116,
+      "ms": 10505
+    },
+    {
+      "system": "inner-square",
+      "level": 3,
+      "length": 100,
+      "seed": 2,
+      "algorithm": "level3-inner-square-certified",
+      "success": true,
+      "verified": true,
+      "moves": 973343,
+      "ms": 6202
+    },
+    {
+      "system": "inner-square",
+      "level": 3,
+      "length": 100,
+      "seed": 3,
+      "algorithm": "level3-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 266859,
+      "ms": 11768
     }
   ]
 }
