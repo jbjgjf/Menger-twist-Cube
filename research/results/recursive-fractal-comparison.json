@@ -410,6 +410,56 @@
       "verified": true,
       "moves": 93224,
       "ms": 3901
+    },
+    {
+      "level": 3,
+      "length": 20,
+      "seed": 1,
+      "algorithm": "level3-slice-reduction",
+      "success": true,
+      "verified": true,
+      "moves": 355924,
+      "ms": 590759
+    },
+    {
+      "level": 3,
+      "length": 20,
+      "seed": 2,
+      "algorithm": "level3-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 138005,
+      "ms": 3233
+    },
+    {
+      "level": 3,
+      "length": 20,
+      "seed": 2,
+      "algorithm": "level3-slice-reduction",
+      "success": true,
+      "verified": true,
+      "moves": 340664,
+      "ms": 480402
+    },
+    {
+      "level": 3,
+      "length": 20,
+      "seed": 3,
+      "algorithm": "level3-recursive-fractal",
+      "success": true,
+      "verified": true,
+      "moves": 112040,
+      "ms": 2786
+    },
+    {
+      "level": 3,
+      "length": 20,
+      "seed": 3,
+      "algorithm": "level3-slice-reduction",
+      "success": true,
+      "verified": true,
+      "moves": 276954,
+      "ms": 394850
     }
   ]
 }
